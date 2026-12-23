@@ -246,6 +246,9 @@ export default function activate(pi: any): void {
 
 	function result(text: string, record: TaskRecord, wasPromoted: boolean, elapsedMs: number) {
 		return {
+			// Pi's built-in bash returns { content, details }; an override must match
+			// that exact result shape or the model sees an empty tool result.
+			content: [{ type: "text" as const, text }],
 			output: text,
 			details: {
 				command: record.command,
@@ -305,12 +308,15 @@ export default function activate(pi: any): void {
 		async execute(_id: string, params: Static<typeof TaskIdParams>) {
 			const entry = promoted.get(params.taskId);
 			if (!entry) {
-				return { output: `No running background task ${params.taskId}. It may have already finished; check the notification.` };
+				const output = `No running background task ${params.taskId}. It may have already finished; check the notification.`;
+				return { content: [{ type: "text" as const, text: output }], output };
 			}
 			const { text, truncated, size } = readOutputTail(entry.record.outputPath, MAX_RESULT_BYTES);
 			const head = `task ${params.taskId} still running for ${formatDuration(elapsed(entry.record))}`;
+			const output = `${head}${truncated ? ` (tail of ${size} bytes)` : ""}\n\n${text || "(no output yet)"}`;
 			return {
-				output: `${head}${truncated ? ` (tail of ${size} bytes)` : ""}\n\n${text || "(no output yet)"}`,
+				content: [{ type: "text" as const, text: output }],
+				output,
 			};
 		},
 	});
@@ -322,9 +328,13 @@ export default function activate(pi: any): void {
 		parameters: TaskIdParams,
 		async execute(_id: string, params: Static<typeof TaskIdParams>) {
 			const entry = promoted.get(params.taskId);
-			if (!entry) return { output: `No running background task ${params.taskId}.` };
+			if (!entry) {
+				const output = `No running background task ${params.taskId}.`;
+				return { content: [{ type: "text" as const, text: output }], output };
+			}
 			entry.handle.kill();
-			return { output: `Sent SIGTERM to task ${params.taskId} (pid ${entry.record.pid ?? "unknown"}).` };
+			const output = `Sent SIGTERM to task ${params.taskId} (pid ${entry.record.pid ?? "unknown"}).`;
+			return { content: [{ type: "text" as const, text: output }], output };
 		},
 	});
 }
