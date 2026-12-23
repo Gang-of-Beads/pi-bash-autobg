@@ -5,6 +5,9 @@
   "type": "module",
   "license": "MIT",
   "main": "index.ts",
+  "pi": {
+    "extensions": ["./index.ts"]
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Gang-of-Beads/pi-bash-autobg.git"
